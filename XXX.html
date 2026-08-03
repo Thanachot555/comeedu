@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Computer Adventure</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    background: #101426;
+    color: white;
+    font-family: Arial, "Noto Sans Thai", sans-serif;
+    overflow: hidden;
+    touch-action: none;
+}
+
+/* =========================
+   GAME
+========================= */
+
+#game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background:
+        linear-gradient(
+            #263b75 0%,
+            #4968a8 55%,
+            #8bc5d8 100%
+        );
+}
+
+/* ดาว */
+
+.star {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    background: white;
+    border-radius: 50%;
+}
+
+/* =========================
+   UI
+========================= */
+
+#topUI {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    z-index: 50;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.uiBox {
+    background: rgba(0,0,0,.55);
+    padding: 8px 14px;
+    border-radius: 12px;
+}
+
+/* =========================
+   WORLD
+========================= */
+
+#world {
+    position: absolute;
+    width: 5000px;
+    height: 100%;
+    left: 0;
+    top: 0;
+}
+
+/* พื้น */
+
+#ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 5000px;
+    height: 100px;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            #263b35 0px,
+            #263b35 50px,
+            #314b42 50px,
+            #314b42 100px
+        );
+
+    border-top: 8px solid #5b8f55;
+}
+
+/* platform */
+
+.platform {
+    position: absolute;
+    height: 25px;
+    background: #394d66;
+    border-top: 6px solid #6f9b62;
+    border-radius: 5px;
+}
+
+/* =========================
+   PLAYER
+========================= */
+
+#player {
+    position: absolute;
+
+    width: 42px;
+    height: 50px;
+
+    background: #28a9ff;
+
+    border-radius: 10px 10px 6px 6px;
+
+    border: 4px solid white;
+
+    z-index: 20;
+
+    transition: transform .05s;
+}
+
+#player::before {
+    content: "👨‍💻";
+
+    position: absolute;
+
+    font-size: 30px;
+
+    left: 2px;
+    top: 4px;
+}
+
+/* =========================
+   ITEMS
+========================= */
+
+.item {
+    position: absolute;
+
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 30px;
+
+    z-index: 15;
+
+    animation: float 1s infinite alternate;
+}
+
+@keyframes float {
+
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-8px);
+    }
+
+}
+
+/* =========================
+   QUESTION
+========================= */
+
+#questionBox {
+
+    position: absolute;
+
+    display: none;
+
+    left: 50%;
+    top: 50%;
+
+    transform: translate(-50%, -50%);
+
+    width: min(90%, 450px);
+
+    background: rgba(15,20,40,.97);
+
+    padding: 25px;
+
+    border-radius: 22px;
+
+    z-index: 100;
+
+    text-align: center;
+
+    box-shadow: 0 15px 50px rgba(0,0,0,.5);
+}
+
+#questionBox h2 {
+    font-size: 21px;
+}
+
+.answer {
+
+    width: 100%;
+
+    margin-top: 10px;
+
+    padding: 13px;
+
+    border: none;
+
+    border-radius: 12px;
+
+    font-size: 16px;
+
+    font-weight: bold;
+
+    background: white;
+
+    color: #222;
+}
+
+.answer:active {
+    transform: scale(.97);
+}
+
+/* =========================
+   START
+========================= */
+
+#startScreen,
+#resultScreen {
+
+    position: absolute;
+
+    inset: 0;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    z-index: 200;
+
+    background:
+        linear-gradient(
+            135deg,
+            #101426,
+            #233c73
+        );
+}
+
+.panel {
+
+    width: min(90%, 450px);
+
+    text-align: center;
+
+    background: rgba(255,255,255,.08);
+
+    padding: 30px;
+
+    border-radius: 25px;
+
+    backdrop-filter: blur(10px);
+}
+
+.panel h1 {
+
+    font-size: 32px;
+
+    margin-bottom: 10px;
+
+}
+
+.startButton {
+
+    width: 100%;
+
+    padding: 16px;
+
+    border: none;
+
+    border-radius: 15px;
+
+    background: #20c997;
+
+    color: white;
+
+    font-size: 20px;
+
+    font-weight: bold;
+
+    margin-top: 20px;
+
+}
+
+/* =========================
+   CONTROLS
+========================= */
+
+#controls {
+
+    position: fixed;
+
+    bottom: 20px;
+
+    left: 0;
+
+    right: 0;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 0 20px;
+
+    z-index: 60;
+
+    pointer-events: none;
+}
+
+.controlGroup {
+
+    display: flex;
+
+    gap: 12px;
+
+    pointer-events: auto;
+}
+
+.control {
+
+    width: 65px;
+    height: 65px;
+
+    border-radius: 50%;
+
+    border: 2px solid rgba(255,255,255,.5);
+
+    background: rgba(0,0,0,.45);
+
+    color: white;
+
+    font-size: 28px;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    user-select: none;
+
+}
+
+.control:active {
+
+    background: rgba(255,255,255,.3);
+
+}
+
+/* =========================
+   BOSS
+========================= */
+
+#boss {
+
+    position: absolute;
+
+    width: 100px;
+    height: 100px;
+
+    background: #191919;
+
+    border: 5px solid #8d5cff;
+
+    border-radius: 25px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    font-size: 55px;
+
+    z-index: 15;
+
+    animation: bossFloat 1.5s infinite alternate;
+
+}
+
+@keyframes bossFloat {
+
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-12px);
+    }
+
+}
+
+#bossHealth {
+
+    position: absolute;
+
+    top: -25px;
+
+    left: 0;
+
+    width: 100%;
+
+    height: 12px;
+
+    background: #333;
+
+    border-radius: 10px;
+
+}
+
+#bossHealthBar {
+
+    width: 100%;
+
+    height: 100%;
+
+    background: #ff4757;
+
+    border-radius: 10px;
+
+}
+
+/* =========================
+   RESULT
+========================= */
+
+.bigScore {
+
+    font-size: 55px;
+
+    font-weight: bold;
+
+    margin: 15px;
+
+}
+
+.reward {
+
+    background: rgba(255,255,255,.1);
+
+    padding: 15px;
+
+    border-radius: 15px;
+
+    margin-top: 15px;
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <!-- ======================
+         START
+    ======================= -->
+
+    <div id="startScreen">
+
+        <div class="panel">
+
+            <h1>💻 COMPUTER<br>ADVENTURE</h1>
+
+            <p>
+                ตะลุยโลกคอมพิวเตอร์
+            </p>
+
+            <p>
+                🧠 เก็บไอเทม<br>
+                💻 ตอบคำถาม<br>
+                🤖 เอาชนะ AI Boss
+            </p>
+
+            <button class="startButton"
+                    onclick="startGame()">
+
+                🚀 START GAME
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================
+         UI
+    ======================= -->
+
+    <div id="topUI">
+
+        <div class="uiBox">
+            ⭐ <span id="score">0</span>
+        </div>
+
+        <div class="uiBox">
+            ❤️ <span id="lives">3</span>
+        </div>
+
+    </div>
+
+
+    <!-- ======================
+         WORLD
+    ======================= -->
+
+    <div id="world">
+
+        <div id="ground"></div>
+
+        <div
+            class="platform"
+            style="left:500px; bottom:190px; width:180px;">
+        </div>
+
+        <div
+            class="platform"
+            style="left:900px; bottom:260px; width:180px;">
+        </div>
+
+        <div
+            class="platform"
+            style="left:1350px; bottom:180px; width:220px;">
+        </div>
+
+        <div
+            class="platform"
+            style="left:1800px; bottom:280px; width:200px;">
+        </div>
+
+        <div
+            class="platform"
+            style="left:2300px; bottom:200px; width:250px;">
+        </div>
+
+
+        <!-- ITEMS -->
+
+        <div class="item"
+             style="left:600px; bottom:240px;">
+            💾
+        </div>
+
+        <div class="item"
+             style="left:1000px; bottom:310px;">
+            🧠
+        </div>
+
+        <div class="item"
+             style="left:1450px; bottom:230px;">
+            💻
+        </div>
+
+        <div class="item"
+             style="left:1900px; bottom:330px;">
+            🔐
+        </div>
+
+        <div class="item"
+             style="left:2400px; bottom:250px;">
+            🤖
+        </div>
+
+
+        <!-- BOSS -->
+
+        <div id="boss"
+             style="left:2800px; bottom:100px;">
+
+            🤖
+
+            <div id="bossHealth">
+                <div id="bossHealthBar"></div>
+            </div>
+
+        </div>
+
+
+        <!-- PLAYER -->
+
+        <div id="player"
+             style="left:100px; bottom:100px;">
+        </div>
+
+    </div>
+
+
+    <!-- ======================
+         QUESTION
+    ======================= -->
+
+    <div id="questionBox">
+
+        <h2 id="question"></h2>
+
+        <div id="answers"></div>
+
+    </div>
+
+
+    <!-- ======================
+         CONTROLS
+    ======================= -->
+
+    <div id="controls">
+
+        <div class="controlGroup">
+
+            <div
+                class="control"
+                id="leftBtn">
+                ◀
+            </div>
+
+            <div
+                class="control"
+                id="rightBtn">
+                ▶
+            </div>
+
+        </div>
+
+        <div class="controlGroup">
+
+            <div
+                class="control"
+                id="jumpBtn">
+                ⬆
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================
+         RESULT
+    ======================= -->
+
+    <div id="resultScreen"
+         style="display:none;">
+
+        <div class="panel">
+
+            <h1>
+                🎉 MISSION COMPLETE!
+            </h1>
+
+            <p>
+                คุณพิชิตโลกคอมพิวเตอร์สำเร็จ
+            </p>
+
+            <div class="bigScore">
+                <span id="finalScore">0</span>
+            </div>
+
+            <div id="rank">
+                COMPUTER EXPLORER
+            </div>
+
+            <div class="reward">
+
+                🏆 <b>นำหน้าจอนี้ไปแสดงที่จุดรับรางวัล</b>
+
+                <br><br>
+
+                🎁 รับของรางวัลได้เลย!
+
+            </div>
+
+            <button
+                class="startButton"
+                onclick="location.reload()">
+
+                🔄 เล่นอีกครั้ง
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   GAME VARIABLES
+===================================================== */
+
+let playerX = 100;
+let playerY = 100;
+
+let velocityY = 0;
+
+let speed = 5;
+
+let jumping = false;
+
+let moveLeft = false;
+let moveRight = false;
+
+let score = 0;
+
+let lives = 3;
+
+let gameRunning = false;
+
+let cameraX = 0;
+
+let questionActive = false;
+
+let currentQuestion = null;
+
+
+/* =====================================================
+   QUESTIONS
+===================================================== */
+
+const questions = [
+
+    {
+        q: "💻 CPU มีหน้าที่หลักอะไร?",
+        a: [
+            "ประมวลผลคำสั่ง",
+            "เก็บไฟล์",
+            "แสดงภาพ",
+            "จ่ายไฟ"
+        ],
+        correct: 0
+    },
+
+    {
+        q: "🤖 AI ย่อมาจากอะไร?",
+        a: [
+            "Automatic Internet",
+            "Artificial Intelligence",
+            "Advanced Internet",
+            "Automatic Information"
+        ],
+        correct: 1
+    },
+
+    {
+        q: "🔐 ข้อใดปลอดภัยที่สุด?",
+        a: [
+            "123456",
+            "password",
+            "computer",
+            "T!m9#Qp7@x"
+        ],
+        correct: 3
+    },
+
+    {
+        q: "🧠 RAM ทำหน้าที่อะไร?",
+        a: [
+            "เก็บข้อมูลชั่วคราว",
+            "แสดงภาพ",
+            "จ่ายไฟ",
+            "เชื่อมต่ออินเทอร์เน็ต"
+        ],
+        correct: 0
+    },
+
+    {
+        q: "🌐 เว็บไซต์ทำงานผ่านอะไรเป็นหลัก?",
+        a: [
+            "เครือข่ายอินเทอร์เน็ต",
+            "แบตเตอรี่",
+            "เครื่องพิมพ์",
+            "ลำโพง"
+        ],
+        correct: 0
+    }
+
+];
+
+
+/* =====================================================
+   START
+===================================================== */
+
+function startGame() {
+
+    document
+        .getElementById("startScreen")
+        .style.display = "none";
+
+    gameRunning = true;
+
+    gameLoop();
+
+}
+
+
+/* =====================================================
+   CONTROLS
+===================================================== */
+
+function buttonControl(id, start, end) {
+
+    const button =
+        document.getElementById(id);
+
+    button.addEventListener(
+        "touchstart",
+        e => {
+
+            e.preventDefault();
+
+            start();
+
+        }
+    );
+
+    button.addEventListener(
+        "touchend",
+        e => {
+
+            e.preventDefault();
+
+            end();
+
+        }
+    );
+
+    button.addEventListener(
+        "mousedown",
+        start
+    );
+
+    button.addEventListener(
+        "mouseup",
+        end
+    );
+
+}
+
+buttonControl(
+    "leftBtn",
+    () => moveLeft = true,
+    () => moveLeft = false
+);
+
+buttonControl(
+    "rightBtn",
+    () => moveRight = true,
+    () => moveRight = false
+);
+
+buttonControl(
+    "jumpBtn",
+    () => jump(),
+    () => {}
+);
+
+
+/* =====================================================
+   KEYBOARD
+===================================================== */
+
+document.addEventListener(
+    "keydown",
+    e => {
+
+        if (e.key === "ArrowLeft")
+            moveLeft = true;
+
+        if (e.key === "ArrowRight")
+            moveRight = true;
+
+        if (e.key === "ArrowUp" ||
+            e.key === " ") {
+
+            jump();
+
+        }
+
+    }
+);
+
+document.addEventListener(
+    "keyup",
+    e => {
+
+        if (e.key === "ArrowLeft")
+            moveLeft = false;
+
+        if (e.key === "ArrowRight")
+            moveRight = false;
+
+    }
+);
+
+
+/* =====================================================
+   JUMP
+===================================================== */
+
+function jump() {
+
+    if (!gameRunning) return;
+
+    if (!jumping) {
+
+        velocityY = 13;
+
+        jumping = true;
+
+    }
+
+}
+
+
+/* =====================================================
+   GAME LOOP
+===================================================== */
+
+function gameLoop() {
+
+    if (!gameRunning) return;
+
+
+    /* Movement */
+
+    if (moveRight) {
+
+        playerX += speed;
+
+    }
+
+    if (moveLeft) {
+
+        playerX -= speed;
+
+    }
+
+
+    /* Gravity */
+
+    playerY += velocityY;
+
+    velocityY -= .7;
+
+
+    /* Ground */
+
+    if (playerY <= 100) {
+
+        playerY = 100;
+
+        velocityY = 0;
+
+        jumping = false;
+
+    }
+
+
+    /* World */
+
+    const player =
+        document.getElementById("player");
+
+    player.style.left =
+        playerX + "px";
+
+    player.style.bottom =
+        playerY + "px";
+
+
+    /* Camera */
+
+    cameraX =
+        Math.max(
+            0,
+            playerX - window.innerWidth * .35
+        );
+
+    document
+        .getElementById("world")
+        .style.transform =
+        `translateX(${-cameraX}px)`;
+
+
+    checkItems();
+
+    checkBoss();
+
+
+    requestAnimationFrame(gameLoop);
+
+}
+
+
+/* =====================================================
+   ITEMS
+===================================================== */
+
+function checkItems() {
+
+    const items =
+        document.querySelectorAll(".item");
+
+    items.forEach(item => {
+
+        if (
+            Math.abs(
+                parseInt(item.style.left) -
+                playerX
+            ) < 45
+        ) {
+
+            if (
+                Math.abs(
+                    parseInt(item.style.bottom) -
+                    playerY
+                ) < 60
+            ) {
+
+                item.style.display = "none";
+
+                score += 100;
+
+                updateUI();
+
+            }
+
+        }
+
+    });
+
+}
+
+
+/* =====================================================
+   BOSS
+===================================================== */
+
+function checkBoss() {
+
+    if (playerX > 2650) {
+
+        if (!questionActive) {
+
+            questionActive = true;
+
+            showQuestion();
+
+        }
+
+    }
+
+}
+
+
+/* =====================================================
+   QUESTION
+===================================================== */
+
+function showQuestion() {
+
+    currentQuestion =
+        questions[
+            Math.floor(
+                Math.random() *
+                questions.length
+            )
+        ];
+
+    document
+        .getElementById("question")
+        .innerText =
+        currentQuestion.q;
+
+    const answers =
+        document.getElementById("answers");
+
+    answers.innerHTML = "";
+
+    currentQuestion.a.forEach(
+        (answer, index) => {
+
+            const button =
+                document.createElement("button");
+
+            button.className = "answer";
+
+            button.innerText =
+                answer;
+
+            button.onclick =
+                () => answerQuestion(index);
+
+            answers.appendChild(button);
+
+        }
+    );
+
+    document
+        .getElementById("questionBox")
+        .style.display = "block";
+
+}
+
+
+/* =====================================================
+   ANSWER
+===================================================== */
+
+function answerQuestion(index) {
+
+    if (
+        index === currentQuestion.correct
+    ) {
+
+        score += 500;
+
+        finishGame();
+
+    } else {
+
+        lives--;
+
+        updateUI();
+
+        if (lives <= 0) {
+
+            alert(
+                "เกมจบแล้ว ลองใหม่อีกครั้ง!"
+            );
+
+            location.reload();
+
+        } else {
+
+            questionActive = false;
+
+            document
+                .getElementById("questionBox")
+                .style.display = "none";
+
+        }
+
+    }
+
+}
+
+
+/* =====================================================
+   FINISH
+===================================================== */
+
+function finishGame() {
+
+    gameRunning = false;
+
+    document
+        .getElementById("questionBox")
+        .style.display = "none";
+
+    document
+        .getElementById("resultScreen")
+        .style.display = "flex";
+
+    document
+        .getElementById("finalScore")
+        .innerText =
+        score;
+
+    let rank;
+
+    if (score >= 900) {
+
+        rank =
+            "🏆 COMPUTER MASTER";
+
+    } else if (score >= 600) {
+
+        rank =
+            "🥈 AI EXPLORER";
+
+    } else {
+
+        rank =
+            "🥉 COMPUTER BEGINNER";
+
+    }
+
+    document
+        .getElementById("rank")
+        .innerText =
+        rank;
+
+}
+
+
+/* =====================================================
+   UI
+===================================================== */
+
+function updateUI() {
+
+    document
+        .getElementById("score")
+        .innerText =
+        score;
+
+    document
+        .getElementById("lives")
+        .innerText =
+        lives;
+
+}
+
+</script>
+
+</body>
+</html>
