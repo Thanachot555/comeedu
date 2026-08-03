@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+               initial-scale=1.0,
+               maximum-scale=1.0,
+               user-scalable=no">
+
+<title>AR Computer Challenge</title>
+
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"
+        crossorigin="anonymous"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+        crossorigin="anonymous"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"
+        crossorigin="anonymous"></script>
+
+
+<style>
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+
+    margin: 0;
+
+    font-family:
+        Arial,
+        "Noto Sans Thai",
+        sans-serif;
+
+    background: #080d1c;
+
+    color: white;
+
+    overflow: hidden;
+
+}
+
+
+/* =========================================
+   CAMERA
+========================================= */
+
+#camera {
+
+    position: fixed;
+
+    inset: 0;
+
+    width: 100vw;
+
+    height: 100vh;
+
+    object-fit: cover;
+
+    transform: scaleX(-1);
+
+    background: black;
+
+}
+
+
+/* =========================================
+   CANVAS
+========================================= */
+
+#output {
+
+    position: fixed;
+
+    inset: 0;
+
+    width: 100vw;
+
+    height: 100vh;
+
+    pointer-events: none;
+
+    transform: scaleX(-1);
+
+}
+
+
+/* =========================================
+   DARK OVERLAY
+========================================= */
+
+.overlay {
+
+    position: fixed;
+
+    inset: 0;
+
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(0,0,0,.65),
+            transparent 35%,
+            rgba(0,0,0,.65)
+        );
+
+    pointer-events: none;
+
+}
+
+
+/* =========================================
+   TOP BAR
+========================================= */
+
+#top {
+
+    position: fixed;
+
+    top: 15px;
+
+    left: 12px;
+
+    right: 12px;
+
+    z-index: 20;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+}
+
+
+.badge {
+
+    background:
+        rgba(0,0,0,.65);
+
+    backdrop-filter:
+        blur(10px);
+
+    padding:
+        9px 13px;
+
+    border-radius:
+        15px;
+
+    font-size:
+        14px;
+
+    font-weight:
+        bold;
+
+}
+
+
+/* =========================================
+   QUESTION
+========================================= */
+
+#questionPanel {
+
+    position: fixed;
+
+    z-index: 20;
+
+    left: 50%;
+
+    top: 85px;
+
+    transform:
+        translateX(-50%);
+
+    width:
+        calc(100% - 24px);
+
+    max-width:
+        500px;
+
+    background:
+        rgba(8,13,28,.88);
+
+    backdrop-filter:
+        blur(15px);
+
+    border:
+        1px solid
+        rgba(255,255,255,.15);
+
+    border-radius:
+        22px;
+
+    padding:
+        16px;
+
+}
+
+
+#question {
+
+    margin:
+        0 0 12px;
+
+    font-size:
+        19px;
+
+    line-height:
+        1.45;
+
+}
+
+
+/* =========================================
+   ANSWERS
+========================================= */
+
+.answer {
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    width:
+        100%;
+
+    min-height:
+        44px;
+
+    margin:
+        7px 0;
+
+    padding:
+        8px 12px;
+
+    border:
+        none;
+
+    border-radius:
+        12px;
+
+    background:
+        rgba(255,255,255,.12);
+
+    color:
+        white;
+
+    text-align:
+        left;
+
+    font-size:
+        14px;
+
+}
+
+
+.answerNumber {
+
+    width:
+        30px;
+
+    height:
+        30px;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    margin-right:
+        9px;
+
+    background:
+        rgba(255,255,255,.2);
+
+    border-radius:
+        50%;
+
+    font-weight:
+        bold;
+
+}
+
+
+/* =========================================
+   HAND DETECTOR
+========================================= */
+
+#handStatus {
+
+    position: fixed;
+
+    z-index: 30;
+
+    left: 50%;
+
+    bottom: 125px;
+
+    transform:
+        translateX(-50%);
+
+    width:
+        calc(100% - 40px);
+
+    max-width:
+        400px;
+
+    padding:
+        12px;
+
+    text-align:
+        center;
+
+    background:
+        rgba(0,0,0,.65);
+
+    backdrop-filter:
+        blur(10px);
+
+    border-radius:
+        16px;
+
+    font-size:
+        16px;
+
+    font-weight:
+        bold;
+
+}
+
+
+/* =========================================
+   FINGER NUMBER
+========================================= */
+
+#fingerNumber {
+
+    position: fixed;
+
+    z-index: 30;
+
+    left: 50%;
+
+    bottom: 55px;
+
+    transform:
+        translateX(-50%);
+
+    width:
+        75px;
+
+    height:
+        75px;
+
+    border-radius:
+        50%;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    background:
+        rgba(0,0,0,.72);
+
+    border:
+        3px solid
+        rgba(255,255,255,.7);
+
+    font-size:
+        38px;
+
+    font-weight:
+        bold;
+
+}
+
+
+/* =========================================
+   START SCREEN
+========================================= */
+
+#startScreen {
+
+    position:
+        fixed;
+
+    inset:
+        0;
+
+    z-index:
+        100;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    padding:
+        20px;
+
+    background:
+        linear-gradient(
+            145deg,
+            #101a3c,
+            #182b64
+        );
+
+}
+
+
+.startCard {
+
+    width:
+        100%;
+
+    max-width:
+        430px;
+
+    text-align:
+        center;
+
+    background:
+        rgba(255,255,255,.09);
+
+    backdrop-filter:
+        blur(15px);
+
+    border:
+        1px solid
+        rgba(255,255,255,.15);
+
+    border-radius:
+        28px;
+
+    padding:
+        28px 20px;
+
+}
+
+
+.logo {
+
+    font-size:
+        58px;
+
+}
+
+
+.startCard h1 {
+
+    font-size:
+        28px;
+
+    margin:
+        10px 0;
+
+}
+
+
+.startCard p {
+
+    line-height:
+        1.7;
+
+    color:
+        #d7ddf2;
+
+}
+
+
+.startButton {
+
+    width:
+        100%;
+
+    margin-top:
+        15px;
+
+    padding:
+        16px;
+
+    border:
+        none;
+
+    border-radius:
+        15px;
+
+    background:
+        #19c58b;
+
+    color:
+        white;
+
+    font-size:
+        19px;
+
+    font-weight:
+        bold;
+
+}
+
+
+/* =========================================
+   RESULT
+========================================= */
+
+#resultScreen {
+
+    position:
+        fixed;
+
+    inset:
+        0;
+
+    z-index:
+        200;
+
+    display:
+        none;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    padding:
+        20px;
+
+    background:
+        linear-gradient(
+            145deg,
+            #101a3c,
+            #182b64
+        );
+
+}
+
+
+.resultCard {
+
+    width:
+        100%;
+
+    max-width:
+        430px;
+
+    text-align:
+        center;
+
+    background:
+        rgba(255,255,255,.09);
+
+    backdrop-filter:
+        blur(15px);
+
+    border-radius:
+        28px;
+
+    padding:
+        30px 20px;
+
+}
+
+
+.resultIcon {
+
+    font-size:
+        65px;
+
+}
+
+
+.score {
+
+    font-size:
+        58px;
+
+    font-weight:
+        bold;
+
+    margin:
+        10px;
+
+}
+
+
+.rank {
+
+    font-size:
+        22px;
+
+    font-weight:
+        bold;
+
+}
+
+
+.reward {
+
+    margin-top:
+        20px;
+
+    padding:
+        15px;
+
+    border-radius:
+        15px;
+
+    background:
+        rgba(25,197,139,.18);
+
+}
+
+
+/* =========================================
+   HIDE VIDEO
+========================================= */
+
+video {
+
+    display:
+        none;
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- CAMERA -->
+
+<video id="camera"
+       autoplay
+       playsinline>
+</video>
+
+
+<!-- MEDIAPIPE CANVAS -->
+
+<canvas id="output"></canvas>
+
+
+<div class="overlay"></div>
+
+
+<!-- =========================================
+     TOP
+========================================= -->
+
+<div id="top">
+
+    <div class="badge">
+
+        🤖 AR COMPUTER
+
+    </div>
+
+    <div class="badge">
+
+        ข้อ <span id="questionNumber">1</span>/5
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     QUESTION
+========================================= -->
+
+<div id="questionPanel">
+
+    <div id="question">
+
+        กำลังโหลดคำถาม...
+
+    </div>
+
+    <div id="answers"></div>
+
+</div>
+
+
+<!-- =========================================
+     HAND STATUS
+========================================= -->
+
+<div id="handStatus">
+
+    👋 ชูมือให้กล้องเห็น
+
+</div>
+
+
+<div id="fingerNumber">
+
+    -
+
+</div>
+
+
+<!-- =========================================
+     START
+========================================= -->
+
+<div id="startScreen">
+
+    <div class="startCard">
+
+        <div class="logo">
+            🤖
+        </div>
+
+        <h1>
+            AR COMPUTER
+            <br>
+            CHALLENGE
+        </h1>
+
+        <p>
+
+            🎮 เกมตอบคำถามด้วยนิ้วมือ
+
+            <br>
+
+            ชูนิ้ว <b>1–4</b>
+            เพื่อเลือกคำตอบ
+
+            <br>
+
+            มีทั้งหมด 5 ข้อ
+
+        </p>
+
+        <button
+            class="startButton"
+            onclick="startGame()">
+
+            📷 เริ่มเกม
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     RESULT
+========================================= -->
+
+<div id="resultScreen">
+
+    <div class="resultCard">
+
+        <div class="resultIcon">
+            🏆
+        </div>
+
+        <h1>
+            MISSION COMPLETE!
+        </h1>
+
+        <p>
+            คุณทำภารกิจสำเร็จ
+        </p>
+
+        <div class="score">
+
+            <span id="finalScore">
+                0
+            </span>/5
+
+        </div>
+
+        <div class="rank"
+             id="rank">
+
+            COMPUTER EXPLORER
+
+        </div>
+
+        <div class="reward">
+
+            🎁 <b>ผ่านภารกิจ!</b>
+
+            <br><br>
+
+            แสดงหน้านี้ให้เจ้าหน้าที่
+            เพื่อรับรางวัล
+
+        </div>
+
+        <button
+            class="startButton"
+            onclick="location.reload()">
+
+            🔄 เล่นอีกครั้ง
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+/* =========================================
+   QUESTIONS
+========================================= */
+
+const questions = [
+
+    {
+        question:
+            "💻 CPU มีหน้าที่หลักอะไร?",
+
+        answers: [
+
+            "ประมวลผลคำสั่ง",
+
+            "เก็บไฟล์ถาวร",
+
+            "แสดงภาพ",
+
+            "จ่ายไฟ"
+
+        ],
+
+        correct: 1
+
+    },
+
+
+    {
+        question:
+            "🤖 AI ย่อมาจากอะไร?",
+
+        answers: [
+
+            "Automatic Internet",
+
+            "Artificial Intelligence",
+
+            "Advanced Internet",
+
+            "Automatic Information"
+
+        ],
+
+        correct: 2
+
+    },
+
+
+    {
+        question:
+            "🧠 RAM มีหน้าที่อะไร?",
+
+        answers: [
+
+            "เก็บข้อมูลชั่วคราว",
+
+            "แสดงภาพ",
+
+            "จ่ายไฟให้คอมพิวเตอร์",
+
+            "เชื่อมต่อ Wi-Fi"
+
+        ],
+
+        correct: 1
+
+    },
+
+
+    {
+        question:
+            "🔐 ข้อใดเป็นรหัสผ่านที่ปลอดภัยกว่า?",
+
+        answers: [
+
+            "123456",
+
+            "password",
+
+            "computer",
+
+            "T!m9#Qp7@x"
+
+        ],
+
+        correct: 4
+
+    },
+
+
+    {
+        question:
+            "🌐 เว็บไซต์ที่เราเปิดบนโทรศัพท์ทำงานผ่านอะไร?",
+
+        answers: [
+
+            "อินเทอร์เน็ต",
+
+            "เครื่องพิมพ์",
+
+            "ลำโพง",
+
+            "แบตเตอรี่"
+
+        ],
+
+        correct: 1
+
+    }
+
+];
+
+
+/* =========================================
+   VARIABLES
+========================================= */
+
+let currentQuestion = 0;
+
+let score = 0;
+
+let gameStarted = false;
+
+let lastFingerCount = 0;
+
+let stableCount = 0;
+
+let answering = false;
+
+
+/* =========================================
+   ELEMENTS
+========================================= */
+
+const video =
+    document.getElementById("camera");
+
+const canvas =
+    document.getElementById("output");
+
+const ctx =
+    canvas.getContext("2d");
+
+
+/* =========================================
+   START GAME
+========================================= */
+
+async function startGame() {
+
+    document
+        .getElementById("startScreen")
+        .style.display =
+        "none";
+
+    gameStarted = true;
+
+    showQuestion();
+
+    try {
+
+        await startCamera();
+
+    }
+
+    catch(error) {
+
+        alert(
+            "ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง"
+        );
+
+        console.error(error);
+
+    }
+
+}
+
+
+/* =========================================
+   CAMERA
+========================================= */
+
+async function startCamera() {
+
+    const stream =
+        await navigator.mediaDevices
+            .getUserMedia({
+
+                video: {
+
+                    facingMode: "user",
+
+                    width: {
+                        ideal: 1280
+                    },
+
+                    height: {
+                        ideal: 720
+                    }
+
+                },
+
+                audio: false
+
+            });
+
+
+    video.srcObject =
+        stream;
+
+    await video.play();
+
+    canvas.width =
+        video.videoWidth;
+
+    canvas.height =
+        video.videoHeight;
+
+}
+
+
+/* =========================================
+   SHOW QUESTION
+========================================= */
+
+function showQuestion() {
+
+    const q =
+        questions[currentQuestion];
+
+
+    document
+        .getElementById("questionNumber")
+        .innerText =
+        currentQuestion + 1;
+
+
+    document
+        .getElementById("question")
+        .innerText =
+        q.question;
+
+
+    const answers =
+        document
+            .getElementById("answers");
+
+
+    answers.innerHTML = "";
+
+
+    q.answers.forEach(
+        (answer, index) => {
+
+            const div =
+                document.createElement("div");
+
+            div.className =
+                "answer";
+
+
+            div.innerHTML = `
+
+                <span class="answerNumber">
+                    ${index + 1}
+                </span>
+
+                <span>
+                    ${answer}
+                </span>
+
+            `;
+
+
+            answers.appendChild(div);
+
+        }
+
+    );
+
+}
+
+
+/* =========================================
+   MEDIAPIPE
+========================================= */
+
+const hands =
+    new Hands({
+
+        locateFile:
+            (file) => {
+
+                return `
+                https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}
+                `;
+
+            }
+
+    });
+
+
+hands.setOptions({
+
+    maxNumHands: 1,
+
+    modelComplexity: 1,
+
+    minDetectionConfidence: .65,
+
+    minTrackingConfidence: .65
+
+});
+
+
+hands.onResults(
+    onResults
+);
+
+
+/* =========================================
+   CAMERA LOOP
+========================================= */
+
+async function processVideo() {
+
+    if (
+        video.readyState >= 2
+    ) {
+
+        await hands.send({
+            image: video
+        });
+
+    }
+
+    requestAnimationFrame(
+        processVideo
+    );
+
+}
+
+
+/* =========================================
+   RESULTS
+========================================= */
+
+function onResults(results) {
+
+    canvas.width =
+        video.videoWidth;
+
+    canvas.height =
+        video.videoHeight;
+
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    if (
+        results.multiHandLandmarks &&
+        results.multiHandLandmarks.length
+    ) {
+
+        const landmarks =
+            results
+                .multiHandLandmarks[0];
+
+
+        drawConnectors(
+            ctx,
+            landmarks,
+            HAND_CONNECTIONS,
+            {
+                color: "#19c58b",
+                lineWidth: 4
+            }
+        );
+
+
+        drawLandmarks(
+            ctx,
+            landmarks,
+            {
+                color: "#ffffff",
+                lineWidth: 2,
+                radius: 4
+            }
+        );
+
+
+        const fingers =
+            countFingers(
+                landmarks
+            );
+
+
+        document
+            .getElementById("fingerNumber")
+            .innerText =
+            fingers;
+
+
+        document
+            .getElementById("handStatus")
+            .innerText =
+            "✋ ตรวจพบมือ";
+
+
+        handleFingerAnswer(
+            fingers
+        );
+
+    }
+
+    else {
+
+        document
+            .getElementById("fingerNumber")
+            .innerText =
+            "-";
+
+        document
+            .getElementById("handStatus")
+            .innerText =
+            "👋 ชูมือให้กล้องเห็น";
+
+        stableCount = 0;
+
+    }
+
+}
+
+
+/* =========================================
+   COUNT FINGERS
+========================================= */
+
+function countFingers(
+    landmarks
+) {
+
+    let count = 0;
+
+
+    /*
+       นิ้วโป้ง
+    */
+
+    const thumbTip =
+        landmarks[4];
+
+    const thumbIP =
+        landmarks[3];
+
+    const thumbMCP =
+        landmarks[2];
+
+
+    if (
+        Math.abs(
+            thumbTip.x -
+            thumbMCP.x
+        ) >
+        Math.abs(
+            thumbIP.x -
+            thumbMCP.x
+        )
+    ) {
+
+        count++;
+
+    }
+
+
+    /*
+       นิ้วชี้
+    */
+
+    if (
+        landmarks[8].y <
+        landmarks[6].y
+    ) {
+
+        count++;
+
+    }
+
+
+    /*
+       นิ้วกลาง
+    */
+
+    if (
+        landmarks[12].y <
+        landmarks[10].y
+    ) {
+
+        count++;
+
+    }
+
+
+    /*
+       นิ้วนาง
+    */
+
+    if (
+        landmarks[16].y <
+        landmarks[14].y
+    ) {
+
+        count++;
+
+    }
+
+
+    /*
+       นิ้วก้อย
+    */
+
+    if (
+        landmarks[20].y <
+        landmarks[18].y
+    ) {
+
+        count++;
+
+    }
+
+
+    return count;
+
+}
+
+
+/* =========================================
+   STABLE ANSWER
+========================================= */
+
+function handleFingerAnswer(
+    fingers
+) {
+
+    if (
+        fingers < 1 ||
+        fingers > 4
+    ) {
+
+        stableCount = 0;
+
+        return;
+
+    }
+
+
+    if (
+        fingers ===
+        lastFingerCount
+    ) {
+
+        stableCount++;
+
+    }
+
+    else {
+
+        stableCount = 0;
+
+        lastFingerCount =
+            fingers;
+
+    }
+
+
+    /*
+       ต้องชูนิ้วค้าง
+       ประมาณ 0.7 วินาที
+    */
+
+    if (
+        stableCount >= 18 &&
+        !answering
+    ) {
+
+        answering = true;
+
+        answerQuestion(
+            fingers
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   ANSWER
+========================================= */
+
+function answerQuestion(
+    answer
+) {
+
+    const correct =
+        questions[
+            currentQuestion
+        ].correct;
+
+
+    if (
+        answer === correct
+    ) {
+
+        score++;
+
+        document
+            .getElementById("handStatus")
+            .innerText =
+            "✅ ถูกต้อง!";
+
+    }
+
+    else {
+
+        document
+            .getElementById("handStatus")
+            .innerText =
+            "❌ ไม่ถูกต้อง";
+
+    }
+
+
+    setTimeout(
+        () => {
+
+            currentQuestion++;
+
+
+            if (
+                currentQuestion >=
+                questions.length
+            ) {
+
+                finishGame();
+
+            }
+
+            else {
+
+                showQuestion();
+
+                answering = false;
+
+                stableCount = 0;
+
+                lastFingerCount = 0;
+
+            }
+
+        },
+
+        1000
+    );
+
+}
+
+
+/* =========================================
+   FINISH
+========================================= */
+
+function finishGame() {
+
+    gameStarted = false;
+
+
+    document
+        .getElementById("resultScreen")
+        .style.display =
+        "flex";
+
+
+    document
+        .getElementById("finalScore")
+        .innerText =
+        score;
+
+
+    let rank;
+
+
+    if (
+        score === 5
+    ) {
+
+        rank =
+            "🏆 COMPUTER MASTER";
+
+    }
+
+    else if (
+        score >= 4
+    ) {
+
+        rank =
+            "🥇 AI EXPERT";
+
+    }
+
+    else if (
+        score >= 3
+    ) {
+
+        rank =
+            "🥈 COMPUTER EXPLORER";
+
+    }
+
+    else {
+
+        rank =
+            "🥉 COMPUTER ROOKIE";
+
+    }
+
+
+    document
+        .getElementById("rank")
+        .innerText =
+        rank;
+
+}
+
+
+/* =========================================
+   START MEDIAPIPE
+========================================= */
+
+processVideo();
+
+
+</script>
+
+</body>
+</html>
