@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Computer Hardware Challenge - Speed Mode</title>
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: Arial, "Noto Sans Thai", sans-serif;
+    /* ตั้งค่ารูปพื้นหลังเป็นโลโก้ที่ระบุ */
+    background-color: #ffffff;
+    background-image: url('Untitled-1.png');
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: white;
+}
+
+/* ==============================
+   BACKGROUND OVERLAY
+============================== */
+#dark {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    /* แผ่นฟิล์มสีเข้มทับรูปโลโก้ เพื่อให้ปุ่มและข้อความลอยเด่นขึ้นมา */
+    background: rgba(10, 15, 30, 0.85); 
+}
+
+/* ==============================
+   START SCREEN
+============================== */
+#startScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(10, 15, 30, 0.7);
+    backdrop-filter: blur(8px);
+}
+
+.card {
+    width: 100%;
+    max-width: 430px;
+    padding: 40px 25px;
+    text-align: center;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 0 20px rgba(255,255,255,0.05);
+    position: relative;
+    z-index: 10;
+    backdrop-filter: blur(15px);
+}
+
+.logo { font-size: 70px; text-shadow: 0 0 20px rgba(255,255,255,0.5); margin-bottom: 10px; }
+.card h1 { margin: 5px 0 15px; font-size: 30px; line-height: 1.2; font-weight: 900; }
+.card p { color: #dce4ff; line-height: 1.8; font-size: 16px; margin-bottom: 25px; }
+
+.startButton {
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(45deg, #19c58b, #0eb177);
+    color: white;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgba(25, 197, 139, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.startButton:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 15px 40px rgba(25, 197, 139, 0.6);
+}
+
+/* ==============================
+   GAME UI
+============================== */
+#game { display: none; position: fixed; inset: 0; z-index: 10; }
+
+/* TIMER BAR */
+#timerBarBg {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    z-index: 20;
+}
+#timerBarFill {
+    height: 100%;
+    width: 100%;
+    background: #19c58b;
+    transition: width 1s linear, background 0.3s;
+    box-shadow: 0 0 10px rgba(25, 197, 139, 0.8);
+}
+
+#top {
+    position: absolute;
+    top: 18px; left: 12px; right: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+}
+
+.info {
+    padding: 10px 14px;
+    border-radius: 15px;
+    background: rgba(0,0,0,.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    font-size: 14px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+}
+
+.timer-alert { color: #ff4646; animation: blink 0.5s infinite alternate; }
+@keyframes blink { from { transform: scale(1); } to { transform: scale(1.1); color: #ff8888; } }
+
+#questionBox {
+    position: absolute;
+    top: 80px; left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    max-width: 470px;
+    padding: 20px;
+    border-radius: 20px;
+    background: rgba(10, 15, 35, 0.9);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 15px rgba(0, 255, 255, 0.1);
+    text-align: center;
+}
+
+#question { margin: 0; font-size: 19px; line-height: 1.5; font-weight: bold; }
+
+#answers {
+    position: absolute;
+    top: 52%; left: 50%;
+    width: 92vw;
+    max-width: 440px;
+    transform: translate(-50%, -30%);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+/* SHAKE ANIMATION */
+@keyframes shake {
+    0%, 100% { transform: translate(-50%, -30%); }
+    20% { transform: translate(calc(-50% - 12px), -30%); }
+    40% { transform: translate(calc(-50% + 12px), -30%); }
+    60% { transform: translate(calc(-50% - 12px), -30%); }
+    80% { transform: translate(calc(-50% + 12px), -30%); }
+}
+.shake { animation: shake 0.4s ease-in-out; }
+
+.answer {
+    position: relative;
+    min-height: 110px;
+    padding: 15px;
+    border-radius: 24px;
+    background: rgba(15, 25, 55, 0.85);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+}
+
+.answer:hover, .answer:active {
+    transform: scale(1.05);
+    border-color: #00ffff;
+    background: rgba(15, 45, 85, 0.95);
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+}
+
+.answerNumber {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: rgba(255,255,255,.2);
+    font-size: 18px; font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.answerText { font-size: 14px; line-height: 1.4; font-weight: bold; pointer-events: none; }
+
+.answer.correct { 
+    background: rgba(25,197,139,.9); border-color: #19c58b; 
+    box-shadow: 0 0 30px rgba(25,197,139,.6); transform: scale(1.08); 
+}
+.answer.wrong { 
+    background: rgba(255,70,70,.9); border-color: #ff4646; 
+    box-shadow: 0 0 30px rgba(255,70,70,.6); transform: scale(0.95);
+}
+
+/* RIPPLE EFFECT */
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: ripple 0.6s linear;
+    background: rgba(255, 255, 255, 0.6);
+    pointer-events: none;
+}
+@keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+/* PARTICLE EFFECT */
+.particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+#instruction {
+    position: absolute;
+    bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 40px);
+    max-width: 400px;
+    padding: 15px;
+    text-align: center;
+    border-radius: 20px;
+    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,255,255,0.2), rgba(0,0,0,0));
+    font-size: 15px;
+    font-weight: bold;
+    text-shadow: 0 0 10px #00ffff;
+    animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 50% { opacity: 0.6; } }
+
+/* ==============================
+   POPUP 
+============================== */
+#popupOverlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+    z-index: 50; display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(5px);
+}
+.popup-box {
+    background: rgba(10, 15, 35, 0.95);
+    border: 3px solid #fff;
+    padding: 30px 60px;
+    border-radius: 30px;
+    text-align: center;
+    transform: scale(0.5) translateY(50px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.popup-box.show { transform: scale(1) translateY(0); opacity: 1; }
+.popup-icon { font-size: 70px; margin-bottom: 10px; }
+.popup-text { font-size: 28px; font-weight: bold; }
+.popup-correct { border-color: #19c58b; color: #19c58b; box-shadow: 0 0 40px rgba(25,197,139,0.4); }
+.popup-wrong { border-color: #ff4646; color: #ff4646; box-shadow: 0 0 40px rgba(255,70,70,0.4); }
+.popup-timeout { border-color: #ffa500; color: #ffa500; }
+
+/* ==============================
+   RESULT
+============================== */
+#resultScreen {
+    position: fixed; inset: 0; z-index: 200; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(10, 15, 30, 0.8);
+    backdrop-filter: blur(15px);
+}
+.finalScore { font-size: 70px; font-weight: 900; margin: 10px; text-shadow: 0 0 20px rgba(255,255,255,0.3); }
+.rank { font-size: 24px; font-weight: bold; color: #ffe066; }
+.reward {
+    margin-top: 25px; padding: 20px; border-radius: 20px;
+    background: rgba(25,197,139,.15); border: 2px dashed rgba(25,197,139,.5);
+    line-height: 1.6; font-size: 16px; margin-bottom: 25px;
+}
+
+@media(max-height:700px) {
+    #questionBox { top: 65px; padding: 15px; }
+    #question { font-size: 16px; }
+    #answers { gap: 10px; }
+    .answer { min-height: 95px; padding: 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND OVERLAY -->
+<div id="dark"></div>
+
+<!-- START -->
+<div id="startScreen">
+    <div class="card">
+        <div class="logo">💻</div>
+        <h1>HARDWARE<br>SPEED CHALLENGE</h1>
+        <p>ทดสอบความรู้พื้นฐานคอมพิวเตอร์!<br><br>👆 <b>แตะ/คลิก</b> ที่คำตอบที่ถูกต้อง<br>⏱️ มีเวลาข้อละ 10 วินาที<br>🏆 สุ่มคำถาม 10 ข้อจากคลัง</p>
+        <button class="startButton" onclick="startGame()">🎮 เริ่มเกมเลย!</button>
+    </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+    <div id="timerBarBg"><div id="timerBarFill"></div></div>
+    <div id="top">
+        <div class="info">ข้อ <span id="number">1</span>/10</div>
+        <div class="info" id="timerContainer">⏱️ <span id="timerText">10</span>s</div>
+        <div class="info">⭐ <span id="score">0</span></div>
+    </div>
+    
+    <div id="questionBox"><p id="question">คำถาม</p></div>
+
+    <div id="answers">
+        <div class="answer" data-index="0"><div class="answerNumber">1</div><div class="answerText"></div></div>
+        <div class="answer" data-index="1"><div class="answerNumber">2</div><div class="answerText"></div></div>
+        <div class="answer" data-index="2"><div class="answerNumber">3</div><div class="answerText"></div></div>
+        <div class="answer" data-index="3"><div class="answerNumber">4</div><div class="answerText"></div></div>
+    </div>
+
+    <div id="instruction">⚡ แตะหรือคลิกที่คำตอบให้ไวที่สุด! ⚡</div>
+</div>
+
+<!-- POPUP CORRECTION -->
+<div id="popupOverlay">
+    <div class="popup-box" id="popupBox">
+        <div class="popup-icon" id="popupIcon">✅</div>
+        <div class="popup-text" id="popupText">ถูกต้อง!</div>
+    </div>
+</div>
+
+<!-- RESULT -->
+<div id="resultScreen">
+    <div class="card" style="max-width: 400px;">
+        <div class="logo">🏆</div>
+        <h1>MISSION COMPLETE!</h1>
+        <p>ประมวลผลภารกิจเสร็จสิ้น</p>
+        <div class="finalScore"><span id="finalScore">0</span><span style="font-size:30px">/10</span></div>
+        <div id="rank" class="rank"></div>
+        <div class="reward">
+            🎁 <b>ยืนยันตัวตนสำเร็จ!</b><br>แสดงหน้านี้ให้เจ้าหน้าที่เพื่อรับของรางวัล
+        </div>
+        <button class="startButton" onclick="location.reload()">🔄 เล่นอีกครั้ง</button>
+    </div>
+</div>
+
+<script>
+/* ==========================================
+   QUESTIONS (30 ข้อ - ฮาร์ดแวร์พื้นฐาน)
+========================================== */
+const allQuestionsPool = [
+    { q: "🧠 อุปกรณ์ใดทำหน้าที่เปรียบเสมือนสมองของคอมพิวเตอร์?", a: ["CPU", "RAM", "Hard Disk", "Monitor"], correct: 0 },
+    { q: "⌨️ อุปกรณ์ใดใช้สำหรับพิมพ์ตัวอักษรเข้าสู่เครื่องคอมพิวเตอร์?", a: ["เมาส์", "จอภาพ", "คีย์บอร์ด", "ลำโพง"], correct: 2 },
+    { q: "🖱️ อุปกรณ์ใดใช้สำหรับชี้ตำแหน่งและคลิกบนหน้าจอ?", a: ["สแกนเนอร์", "เมาส์", "ไมโครโฟน", "แป้นพิมพ์"], correct: 1 },
+    { q: "🖥️ อุปกรณ์ใดทำหน้าที่แสดงผลภาพให้เรามองเห็น?", a: ["เคส (Case)", "เมนบอร์ด", "จอภาพ (Monitor)", "เครื่องพิมพ์"], correct: 2 },
+    { q: "💾 ฮาร์ดดิสก์ (Hard Disk) ทำหน้าที่อะไร?", a: ["ประมวลผลข้อมูล", "เก็บข้อมูลแบบถาวร", "จ่ายกระแสไฟฟ้า", "ระบายความร้อน"], correct: 1 },
+    { q: "พกพา แฟลชไดรฟ์ (Flash Drive) มีประโยชน์อย่างไร?", a: ["พกพาและเก็บข้อมูล", "ช่วยให้เน็ตเร็วขึ้น", "ป้องกันไวรัส", "เพิ่มความสว่างจอ"], correct: 0 },
+    { q: "🖨️ อุปกรณ์ใดใช้สำหรับพิมพ์งานจากคอมพิวเตอร์ลงบนกระดาษ?", a: ["ลำโพง", "สแกนเนอร์", "เครื่องพิมพ์ (Printer)", "เมาส์"], correct: 2 },
+    { q: "🔊 ลำโพง (Speaker) ทำหน้าที่อะไร?", a: ["รับเสียงของเรา", "แสดงผลเป็นเสียง", "เก็บไฟล์เพลง", "เชื่อมต่ออินเทอร์เน็ต"], correct: 1 },
+    { q: "🎤 ไมโครโฟน (Microphone) ทำหน้าที่อะไร?", a: ["แสดงผลเสียง", "รับข้อมูลเสียง", "ลดเสียงรบกวน", "บันทึกภาพ"], correct: 1 },
+    { q: "🎧 หูฟัง (Headphone) จัดเป็นอุปกรณ์ประเภทใด?", a: ["หน่วยประมวลผล", "หน่วยความจำ", "หน่วยแสดงผล (Output)", "หน่วยรับข้อมูล (Input)"], correct: 2 },
+    { q: "⚡ อุปกรณ์ใดที่ช่วยให้คอมพิวเตอร์มีไฟใช้ชั่วคราวตอนไฟตกหรือไฟดับ?", a: ["Power Supply", "UPS (เครื่องสำรองไฟ)", "Battery", "CPU"], correct: 1 },
+    { q: "📄 อุปกรณ์ใดใช้ในการสแกนรูปภาพหรือเอกสารกระดาษเข้าไปในคอมพิวเตอร์?", a: ["เครื่องพิมพ์", "กล้องถ่ายรูป", "สแกนเนอร์ (Scanner)", "แฟลชไดรฟ์"], correct: 2 },
+    { q: "🧩 เมนบอร์ด (Mainboard) เปรียบได้กับสิ่งใดของคอมพิวเตอร์?", a: ["ศูนย์กลางเชื่อมต่ออุปกรณ์", "ตัวระบายความร้อน", "หน่วยความจำหลัก", "สายชาร์จ"], correct: 0 },
+    { q: "🚀 แรม (RAM) ทำหน้าที่อะไร?", a: ["เก็บรูปภาพถาวร", "เก็บข้อมูลชั่วคราวขณะเปิดเครื่อง", "แสดงผลกราฟิก 3D", "ป้องกันแฮกเกอร์"], correct: 1 },
+    { q: "🤔 ความแตกต่างของ RAM กับ Hard Disk คืออะไร?", a: ["RAM เก็บข้อมูลถาวร", "RAM ข้อมูลจะหายเมื่อปิดเครื่อง", "Hard Disk เร็วกว่า RAM", "ใช้แทนกันได้"], correct: 1 },
+    { q: "🔌 พาวเวอร์ซัพพลาย (Power Supply) ทำหน้าที่อะไร?", a: ["เก็บไฟสำรอง", "เชื่อมต่ออินเทอร์เน็ต", "แปลงและจ่ายไฟให้อุปกรณ์", "เร่งความเร็ว CPU"], correct: 2 },
+    { q: "📽️ เครื่องฉายภาพ (Projector) ทำหน้าที่อะไร?", a: ["บันทึกวิดีโอ", "ฉายภาพขนาดใหญ่ขึ้นจอ", "พิมพ์รูปภาพ", "สแกนเอกสาร"], correct: 1 },
+    { q: "📷 กล้องเว็บแคม (Webcam) จัดเป็นอุปกรณ์ประเภทใด?", a: ["หน่วยรับข้อมูล (Input)", "หน่วยแสดงผล (Output)", "หน่วยประมวลผล", "อุปกรณ์จัดเก็บข้อมูล"], correct: 0 },
+    { q: "💿 อุปกรณ์ใดใช้สำหรับอ่านแผ่น CD หรือ DVD?", a: ["Hard Disk", "Optical Drive", "Flash Drive", "Memory Card"], correct: 1 },
+    { q: "📦 ตัวเครื่องคอมพิวเตอร์ทรงสี่เหลี่ยมที่บรรจุอุปกรณ์ต่างๆ เรียกว่าอะไร?", a: ["ตู้คุมไฟ", "กล่องคอม", "เคส (Case)", "มอนิเตอร์"], correct: 2 },
+    { q: "👆 จอสัมผัส (Touch Screen) เป็นอุปกรณ์ประเภทใด?", a: ["รับข้อมูลอย่างเดียว", "แสดงผลอย่างเดียว", "ทั้งรับและแสดงผลข้อมูล", "หน่วยความจำ"], correct: 2 },
+    { q: "🌬️ พัดลมในเคสคอมพิวเตอร์มีไว้เพื่ออะไร?", a: ["เป่าฝุ่นออก", "ลดอุณหภูมิของอุปกรณ์", "ปั่นกระแสไฟ", "ให้เสียงเงียบลง"], correct: 1 },
+    { q: "🏎️ SSD แตกต่างจากฮาร์ดดิสก์ (HDD) รุ่นเก่าอย่างไร?", a: ["หนักกว่ามาก", "ใช้แผ่นจานแม่เหล็ก", "อ่านและเขียนข้อมูลได้เร็วกว่า", "ความจุน้อยกว่าเสมอ"], correct: 2 },
+    { q: "🎮 การ์ดจอ (VGA Card) มีหน้าที่หลักทำอะไร?", a: ["ประมวลผลและแสดงภาพกราฟิก", "กระจายสัญญาณ Wi-Fi", "เพิ่มพื้นที่เก็บไฟล์", "อ่านแผ่น DVD"], correct: 0 },
+    { q: "⌨️ ปุ่มใดบนคีย์บอร์ดใช้สำหรับเว้นวรรคตัวอักษร?", a: ["Enter", "Shift", "Spacebar", "Ctrl"], correct: 2 },
+    { q: "⌨️ ปุ่มใดบนคีย์บอร์ดใช้สำหรับลบตัวอักษรทางซ้าย?", a: ["Delete", "Backspace", "Insert", "Esc"], correct: 1 },
+    { q: "🛒 อุปกรณ์ใดทำหน้าที่รับข้อมูลจากการสแกนแถบเส้นบาร์โค้ด?", a: ["เมาส์", "เครื่องอ่านบาร์โค้ด", "คีย์บอร์ด", "ไมโครโฟน"], correct: 1 },
+    { q: "❓ อุปกรณ์ในข้อใดที่ 'ไม่ได้' อยู่ข้างในเคส (Case) คอมพิวเตอร์?", a: ["CPU", "เมนบอร์ด", "เมาส์", "แรม"], correct: 2 },
+    { q: "🖱️ แผ่นรองเมาส์ (Mouse pad) มีประโยชน์อย่างไร?", a: ["ช่วยให้เมาส์ทำงานได้แม่นยำลื่นไหล", "ช่วยชาร์จแบตเมาส์", "ทำให้คลิกได้เร็วขึ้น", "เพิ่มสีสันเท่านั้น"], correct: 0 },
+    { q: "✅ ข้อใดคืออุปกรณ์หน่วยรับข้อมูล (Input) ทั้งหมด?", a: ["เมาส์ และ ลำโพง", "เมาส์ และ คีย์บอร์ด", "จอภาพ และ เครื่องพิมพ์", "ไมโครโฟน และ หูฟัง"], correct: 1 }
+];
+
+/* ==========================================
+   VARIABLES
+========================================== */
+let gameQuestions = [];
+let currentQuestion = 0;
+let score = 0;
+let isLocked = false; 
+
+let timerInterval;
+let timeLeft = 10;
+const QUESTION_TIME = 10; 
+
+const game = document.getElementById("game");
+const startScreen = document.getElementById("startScreen");
+const resultScreen = document.getElementById("resultScreen");
+const blocks = document.querySelectorAll(".answer");
+const timerText = document.getElementById("timerText");
+const timerContainer = document.getElementById("timerContainer");
+const timerBarFill = document.getElementById("timerBarFill");
+
+/* ==========================================
+   INIT EVENTS (Touch & Click)
+========================================== */
+function initEvents() {
+    blocks.forEach((block, index) => {
+        block.addEventListener('click', function(e) {
+            if (isLocked) return;
+
+            // Effect 1: Ripple
+            const circle = document.createElement('span');
+            const diameter = Math.max(block.clientWidth, block.clientHeight);
+            const radius = diameter / 2;
+            const rect = block.getBoundingClientRect();
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${e.clientX - rect.left - radius}px`;
+            circle.style.top = `${e.clientY - rect.top - radius}px`;
+            circle.classList.add('ripple');
+            
+            const existing = block.querySelector('.ripple');
+            if (existing) existing.remove();
+            block.appendChild(circle);
+
+            // Execute answer
+            selectAnswer(index, e);
+        });
+    });
+}
+initEvents();
+
+function getRandomQuestions(pool, count) {
+    return [...pool].sort(() => 0.5 - Math.random()).slice(0, count);
+}
+
+/* ==========================================
+   START
+========================================== */
+function startGame() {
+    startScreen.style.display = "none";
+    game.style.display = "block";
+    gameQuestions = getRandomQuestions(allQuestionsPool, 10);
+    showQuestion();
+}
+
+/* ==========================================
+   WOW EFFECTS
+========================================== */
+function createParticles(x, y, isCorrect) {
+    const colors = isCorrect ? ['#19c58b', '#00ffff', '#ffffff'] : ['#ff4646', '#ff8800', '#ffffff'];
+    for (let i = 0; i < 25; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        document.body.appendChild(p);
+
+        const size = Math.random() * 8 + 4;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+
+        const angle = Math.random() * Math.PI * 2;
+        const velocity = Math.random() * 150 + 50;
+        const tx = Math.cos(angle) * velocity;
+        const ty = Math.sin(angle) * velocity + 40; // gravity effect
+
+        p.animate([
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: `translate(${tx}px, ${ty}px) scale(0)`, opacity: 0 }
+        ], {
+            duration: 500 + Math.random() * 500,
+            easing: 'cubic-bezier(0, .9, .57, 1)'
+        }).onfinish = () => p.remove();
+    }
+}
+
+/* ==========================================
+   QUESTION & TIMER
+========================================== */
+function showQuestion() {
+    isLocked = false; 
+    const data = gameQuestions[currentQuestion];
+    document.getElementById("number").textContent = currentQuestion + 1;
+    document.getElementById("score").textContent = score;
+    document.getElementById("question").textContent = data.q;
+
+    blocks.forEach((block, index) => {
+        block.className = "answer";
+        block.querySelector(".answerText").textContent = data.a[index];
+    });
+
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(timerInterval);
+    timeLeft = QUESTION_TIME;
+    timerText.textContent = timeLeft;
+    timerContainer.classList.remove("timer-alert");
+    
+    timerBarFill.style.transition = "none";
+    timerBarFill.style.width = "100%";
+    timerBarFill.style.background = "#19c58b";
+    
+    // Force reflow
+    void timerBarFill.offsetWidth;
+    timerBarFill.style.transition = "width 1s linear, background 0.3s";
+
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        timerText.textContent = timeLeft;
+        
+        const percent = (timeLeft / QUESTION_TIME) * 100;
+        timerBarFill.style.width = percent + "%";
+
+        if(timeLeft <= 3) {
+            timerContainer.classList.add("timer-alert");
+            timerBarFill.style.background = "#ff4646";
+        }
+
+        if(timeLeft <= 0) {
+            clearInterval(timerInterval);
+            handleTimeout();
+        }
+    }, 1000);
+}
+
+function handleTimeout() {
+    if (isLocked) return;
+    isLocked = true;
+    const correct = gameQuestions[currentQuestion].correct;
+    blocks[correct].classList.add("correct");
+    document.getElementById("answers").classList.add("shake");
+    
+    showPopup(false, true);
+
+    setTimeout(() => {
+        hidePopup();
+        nextQuestion();
+    }, 2000);
+}
+
+/* ==========================================
+   ANSWER & POPUP
+========================================== */
+function selectAnswer(index, event) {
+    if (isLocked) return;
+    clearInterval(timerInterval);
+    isLocked = true; 
+
+    const correct = gameQuestions[currentQuestion].correct;
+    const isCorrect = (index === correct);
+
+    if (isCorrect) {
+        score++;
+        blocks[index].classList.add("correct");
+        createParticles(event.clientX, event.clientY, true);
+    } else {
+        blocks[index].classList.add("wrong");
+        blocks[correct].classList.add("correct");
+        
+        // Effect 3: Screen Shake on wrong answer
+        const ansContainer = document.getElementById("answers");
+        ansContainer.classList.add("shake");
+        setTimeout(() => ansContainer.classList.remove("shake"), 400);
+        
+        createParticles(event.clientX, event.clientY, false);
+    }
+
+    showPopup(isCorrect, false);
+
+    setTimeout(() => {
+        hidePopup();
+        nextQuestion();
+    }, 1800);
+}
+
+function nextQuestion() {
+    currentQuestion++;
+    if (currentQuestion >= gameQuestions.length) finishGame();
+    else showQuestion();
+}
+
+function showPopup(isCorrect, isTimeout = false) {
+    const overlay = document.getElementById("popupOverlay");
+    const box = document.getElementById("popupBox");
+    const icon = document.getElementById("popupIcon");
+    const text = document.getElementById("popupText");
+
+    overlay.style.display = "flex";
+    
+    if (isCorrect) {
+        box.className = "popup-box popup-correct";
+        icon.textContent = "✅"; text.textContent = "เฉียบขาด!";
+    } else if (isTimeout) {
+        box.className = "popup-box popup-timeout";
+        icon.textContent = "⏳"; text.textContent = "หมดเวลา!";
+    } else {
+        box.className = "popup-box popup-wrong";
+        icon.textContent = "❌"; text.textContent = "พลาดแล้ว!";
+    }
+
+    setTimeout(() => box.classList.add("show"), 10);
+}
+
+function hidePopup() {
+    const overlay = document.getElementById("popupOverlay");
+    const box = document.getElementById("popupBox");
+    box.classList.remove("show");
+    setTimeout(() => overlay.style.display = "none", 300);
+}
+
+/* ==========================================
+   FINISH
+========================================== */
+function finishGame() {
+    game.style.display = "none";
+    resultScreen.style.display = "flex";
+    document.getElementById("finalScore").textContent = score;
+
+    let rank;
+    if (score === 10) rank = "🏆 HARDWARE MASTER";
+    else if (score >= 7) rank = "🥇 HARDWARE EXPERT";
+    else if (score >= 4) rank = "🥈 COMPUTER EXPLORER";
+    else rank = "🥉 COMPUTER ROOKIE";
+
+    document.getElementById("rank").textContent = rank;
+}
+</script>
+</body>
+</html>
